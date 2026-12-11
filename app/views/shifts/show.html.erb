@@ -1,0 +1,47 @@
+<% content_for :title, @shift.localized(:title) %>
+<%= link_to board_path, class: "back" do %><%= icon(:back) %><%= t("board_link") %><% end %>
+<header class="page-heading">
+  <div><span class="tag <%= @shift.category %>"><%= t("categories.#{@shift.category}") %></span><h1><%= @shift.localized(:title) %></h1><p><%= @shift.localized(:location) %></p></div>
+</header>
+<div class="details-grid">
+  <div class="stack">
+    <section class="card detail-card" aria-labelledby="detail-heading">
+      <h2 id="detail-heading"><%= icon(:pin) %><%= t("details") %></h2>
+      <p class="description"><%= @shift.localized(:description) %></p>
+      <dl>
+        <div><dt><%= t("location") %></dt><dd><%= @shift.localized(:location) %></dd></div>
+        <div><dt><%= t("schedule") %></dt><dd><%= l(@shift.starts_at, format: :roster_date) %> · <%= shift_time(@shift) %></dd></div>
+      </dl>
+      <p class="muted"><%= t("timezone") %></p>
+    </section>
+    <% if @roster %>
+      <section class="card detail-card" aria-labelledby="roster-heading">
+        <h2 id="roster-heading"><%= icon(:mine) %><%= t("roster") %></h2>
+        <% if @roster.any? %>
+          <ul class="roster-list">
+            <% @roster.each do |registration| %>
+              <li><span><%= registration.user.name %></span><strong class="<%= registration.status %>"><%= t(registration.status) %></strong></li>
+            <% end %>
+          </ul>
+        <% else %><p><%= t("empty_roster") %></p><% end %>
+      </section>
+    <% end %>
+  </div>
+  <section class="card detail-card signup" aria-labelledby="signup-heading">
+    <h2 id="signup-heading"><%= icon(:check) %><%= t("signup") %></h2>
+    <p><%= t("filled", count: @confirmed, capacity: @shift.capacity) %></p>
+    <progress max="<%= @shift.capacity %>" value="<%= @confirmed %>" aria-label="<%= t("filled", count: @confirmed, capacity: @shift.capacity) %>"></progress>
+    <% if @registration %><p class="<%= @registration.status %>"><strong><%= t(@registration.status) %></strong></p><% end %>
+    <% if @waitlist_position %><p><%= t("position", position: @waitlist_position) %></p><% end %>
+    <% if !@shift.open? %>
+      <p><%= t("closed") %></p>
+    <% elsif current_user.volunteer? %>
+      <% path = shift_registration_path(@shift) %>
+      <% if @registration %>
+        <%= button_to t("leave"), path, method: :delete, class: "button secondary" %>
+      <% else %>
+        <%= button_to t(@confirmed < @shift.capacity ? "join" : "wait"), path, class: "button primary" %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

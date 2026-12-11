@@ -1,0 +1,19 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("PGHOST", "127.0.0.1") %>
+  username: <%= ENV.fetch("PGUSER", "roster") %>
+  password: <%= ENV.fetch("PGPASSWORD", "") %>
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+
+development:
+  <<: *default
+  database: volunteer_roster
+
+test:
+  <<: *default
+  database: <%= ENV.fetch("ROSTER_TEST_DATABASE", "volunteer_roster_test") %>
+
+production:
+  <<: *default
+  database: volunteer_roster

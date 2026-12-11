@@ -1,0 +1,73 @@
+name: Verify Volunteer Roster
+
+on:
+  push:
+    branches: [main, dev, test]
+  pull_request:
+    branches: [main, dev, test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    name: Lint, PostgreSQL and browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Generate isolated settings
+        run: |
+          printf 'POSTGRES_PASSWORD=%s\nSECRET_KEY_BASE=%s\nDEMO_PASSWORD=%s\nDEMO_MODE=true\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 48)" "$(openssl rand -hex 24)" > .env
+      - run: docker compose up --build -d --wait
+      - name: Check Ruby style
+        run: docker compose run --rm --no-deps -e RAILS_ENV=development -e RUBOCOP_CACHE_ROOT=/tmp migrate bundle exec rubocop --cache false
+      - name: Test Rails against PostgreSQL
+        run: docker compose run --rm --no-deps -e RAILS_ENV=test migrate sh -c 'bundle exec rails db:prepare && bundle exec rails test'
+      - run: docker compose run --rm --no-deps migrate bundle exec rails db:seed
+      - run: npm run test:e2e
+      - name: Package the verified container image
+        run: docker image save volunteer-roster:local | gzip -1 > volunteer-roster-runtime.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: volunteer-roster-runtime
+          path: volunteer-roster-runtime.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: browser-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Print service logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Remove the ephemeral CI database
+        if: always()
+        run: docker compose down --volumes
+
+  environment:
+    name: Record verified environment
+    if: github.event_name != 'pull_request' && contains(fromJSON('["main", "dev", "test"]'), github.ref_name)
+    needs: runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ github.ref_name }}
+    steps:
+      - name: Record verified revision
+        env:
+          ENVIRONMENT_NAME: ${{ github.ref_name }}
+          REVISION: ${{ github.sha }}
+        run: |
+          printf '### %s\nVerified container and tests for `%s`.\n' "$ENVIRONMENT_NAME" "$REVISION" >> "$GITHUB_STEP_SUMMARY"

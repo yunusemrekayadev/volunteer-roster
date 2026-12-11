@@ -1,0 +1,44 @@
+<header class="page-heading">
+  <div><h1><%= t("heading") %></h1><p><%= t("board_intro") %></p></div>
+  <% if current_user.coordinator? %><%= link_to new_shift_path, class: "button primary" do %><%= icon(:plus) %><%= t("new_shift") %><% end %><% end %>
+</header>
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <h2 id="hero-title"><%= t("hero") %></h2>
+    <p><%= t("hero_body") %></p>
+    <a href="#upcoming" class="button primary"><%= t("browse") %><%= icon(:arrow) %></a>
+  </div>
+  <div class="hero-image"><%= image_tag "food-pantry.webp", alt: "", width: 1400, height: 840, fetchpriority: "high" %></div>
+</section>
+<div class="metrics">
+  <% [[:upcoming, :board, "upcoming"], [:confirmed, :check, "confirmed_metric"], [:waiting, :clock, "waitlisted_metric"]].each do |key, symbol, label| %>
+    <article class="card metric"><span class="tile <%= key %>"><%= icon(symbol) %></span><div><h2><%= t(label) %></h2><strong><%= @metrics.fetch(key) %></strong></div></article>
+  <% end %>
+</div>
+<section class="card shift-panel" id="upcoming" aria-labelledby="shifts-title" data-controller="board">
+  <div class="panel-heading">
+    <div><h2 id="shifts-title"><%= t("upcoming") %></h2><p><%= t("timezone") %></p></div>
+    <label class="search" hidden>
+      <%= icon(:search) %><span class="sr-only"><%= t("search") %></span>
+      <input type="search" placeholder="<%= t("search") %>" data-board-target="query" data-action="input->board#filter">
+    </label>
+  </div>
+  <nav class="filters" aria-label="<%= t("filter") %>">
+    <%= link_to t("all"), board_path(anchor: "upcoming"), aria: { current: (@category.nil? ? "page" : nil) } %>
+    <% Shift::CATEGORIES.each do |category| %>
+      <%= link_to t("categories.#{category}"), board_path(category: category, anchor: "upcoming"), aria: { current: (@category == category ? "page" : nil) } %>
+    <% end %>
+  </nav>
+  <ul class="shift-list">
+    <% @shifts.each do |shift| %>
+      <%= render "shift_row", shift: shift, confirmed: @confirmed.fetch(shift.id, 0), registration: @registrations[shift.id] %>
+    <% end %>
+  </ul>
+  <% if @shifts.any? %><p class="empty" data-board-target="empty" role="status" hidden><%= t("no_results") %></p><% else %><p class="empty"><%= t("no_shifts") %></p><span data-board-target="empty" hidden></span><% end %>
+  <% if @page > 1 || @next_page %>
+    <nav class="pagination" aria-label="<%= t("page") %>">
+      <% if @page > 1 %><%= link_to t("previous"), board_path(category: @category, page: @page - 1, anchor: "upcoming"), class: "button secondary" %><% end %>
+      <% if @next_page %><%= link_to t("next"), board_path(category: @category, page: @page + 1, anchor: "upcoming"), class: "button secondary" %><% end %>
+    </nav>
+  <% end %>
+</section>

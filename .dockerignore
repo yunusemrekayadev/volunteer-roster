@@ -1,0 +1,11 @@
+.git
+.github
+.env*
+log
+tmp
+public/assets
+node_modules
+test-results
+playwright-report
+coverage
+docs

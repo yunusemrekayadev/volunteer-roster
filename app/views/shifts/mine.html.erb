@@ -1,0 +1,14 @@
+<% content_for :title, t("mine") %>
+<header class="page-heading"><div><h1><%= t("mine") %></h1><p><%= t("my_intro") %></p></div></header>
+<section class="card shift-panel" aria-label="<%= t("mine") %>">
+  <% if @registrations.any? %>
+    <ul class="shift-list">
+      <% @registrations.each do |registration| %>
+        <%= render "shift_row", shift: registration.shift, confirmed: 0, registration: registration %>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="empty"><%= t("no_mine") %></p>
+    <div class="empty-action"><%= link_to t("browse"), board_path, class: "button primary" %></div>
+  <% end %>
+</section>

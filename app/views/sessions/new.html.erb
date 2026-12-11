@@ -1,0 +1,24 @@
+<% content_for :title, t("sign_in") %>
+<div class="auth-grid">
+  <section class="auth-copy" aria-labelledby="auth-heading">
+    <h1 id="auth-heading"><%= t("sign_in_title") %></h1>
+    <p><%= t("sign_in_body") %></p>
+    <%= image_tag "food-pantry.webp", alt: "", width: 1400, height: 840 %>
+  </section>
+  <section class="card detail-card auth-form" aria-labelledby="credentials">
+    <h2 id="credentials"><%= t("sign_in") %></h2>
+    <%= form_with url: sign_in_path, class: "fields single" do |form| %>
+      <div class="field"><%= form.label :email, t("email") %><%= form.email_field :email, required: true, autocomplete: "username", maxlength: 254 %></div>
+      <div class="field"><%= form.label :password, t("password") %><%= form.password_field :password, required: true, autocomplete: "current-password" %></div>
+      <%= form.submit t("sign_in"), class: "button primary" %>
+    <% end %>
+    <% if demo_enabled? %>
+      <div class="demo-options">
+        <h3><%= t("demo") %></h3>
+        <% %w[coordinator volunteer alternate].each do |role| %>
+          <%= button_to t("demo_#{role}"), demo_sign_in_path, params: { role: role }, class: "button secondary" %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+</div>

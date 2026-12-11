@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("board") %> · <%= t("brand") %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f7fc">
+    <meta name="turbo-cache-control" content="no-cache">
+    <%= csrf_meta_tags %>
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body>
+    <a href="#main" class="skip"><%= t("skip") %></a>
+    <div class="shell <%= "guest" unless current_user %>">
+      <aside class="sidebar">
+        <%= link_to (current_user ? board_path : sign_in_path), class: "wordmark" do %>
+          <span><%= icon(:brand) %></span>
+          <strong><%= t("brand") %></strong>
+        <% end %>
+        <% if current_user %>
+          <nav aria-label="<%= t("nav") %>" class="sidebar-nav">
+            <%= link_to board_path, aria: { current: (action_name.in?(%w[index show]) ? "page" : nil) } do %><%= icon(:board) %><%= t("board") %><% end %>
+            <% if current_user.volunteer? %>
+              <%= link_to my_shifts_path, aria: { current: (action_name == "mine" ? "page" : nil) } do %><%= icon(:mine) %><%= t("mine") %><% end %>
+            <% else %>
+              <%= link_to new_shift_path, aria: { current: (action_name.in?(%w[new create]) && controller_name == "shifts" ? "page" : nil) } do %><%= icon(:plus) %><%= t("new_shift") %><% end %>
+            <% end %>
+          </nav>
+          <% if demo_enabled? %><p class="demo-label"><%= t("demo") %></p><% end %>
+        <% end %>
+      </aside>
+      <div class="workspace">
+        <header class="topbar">
+          <%= link_to (current_user ? board_path : sign_in_path), class: "mobile-brand" do %>
+            <span><%= icon(:brand) %></span><strong><%= t("brand") %></strong>
+          <% end %>
+          <nav aria-label="<%= t("locale") %>" class="language">
+            <%= link_to "TR", switch_language("tr"), lang: "tr", hreflang: "tr", aria: { label: "TR (Türkçe)", current: (I18n.locale == :tr ? "page" : nil) }, data: { turbo: false } %>
+            <%= link_to "EN", switch_language("en"), lang: "en", hreflang: "en", aria: { label: "EN (English)", current: (I18n.locale == :en ? "page" : nil) }, data: { turbo: false } %>
+          </nav>
+          <% if current_user %>
+            <span class="avatar" aria-hidden="true"><%= initial_letters(current_user.name) %></span>
+            <div class="profile"><strong><%= current_user.name %></strong><small><%= t(current_user.role) %></small></div>
+            <%= button_to sign_out_path, method: :delete, class: "logout", aria: { label: t("sign_out") }, title: t("sign_out") do %><%= icon(:logout) %><% end %>
+          <% end %>
+        </header>
+        <main class="content" id="main" tabindex="-1">
+          <% if flash[:notice] %><div class="message success" role="status"><%= flash[:notice] %></div><% end %>
+          <% if flash[:alert] %><div class="message error" role="alert"><%= flash[:alert] %></div><% end %>
+          <%= yield %>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

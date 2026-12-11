@@ -1,0 +1,47 @@
+x-roster: &roster
+  image: volunteer-roster:local
+  build: .
+  environment:
+    PGHOST: db
+    PGUSER: roster
+    PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    SECRET_KEY_BASE: ${SECRET_KEY_BASE:?Set SECRET_KEY_BASE in .env}
+    DEMO_MODE: ${DEMO_MODE:-false}
+    DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    ROSTER_TRUST_SSL_PROXY: ${ROSTER_TRUST_SSL_PROXY:-false}
+    ROSTER_FORCE_SSL: ${ROSTER_FORCE_SSL:-false}
+    ROSTER_ALLOWED_HOST: ${ROSTER_ALLOWED_HOST:-}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: volunteer_roster
+      POSTGRES_USER: roster
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - roster_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U roster -d volunteer_roster"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+  migrate:
+    <<: *roster
+    command: [bundle, exec, rails, db:migrate]
+    depends_on:
+      db: { condition: service_healthy }
+  app:
+    <<: *roster
+    ports:
+      - "127.0.0.1:4195:3000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://127.0.0.1:3000/up"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  roster_data:

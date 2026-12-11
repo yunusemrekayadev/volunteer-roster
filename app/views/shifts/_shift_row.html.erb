@@ -1,0 +1,18 @@
+<li class="shift-row" data-board-target="row">
+  <time class="date-tile <%= shift.category %>" datetime="<%= shift.starts_at.iso8601 %>"><span><%= l(shift.starts_at, format: :roster_month) %></span><strong><%= shift.starts_at.day %></strong></time>
+  <div class="shift-name">
+    <%= link_to shift.localized(:title), shift_path(shift), class: "shift-link" %>
+    <span class="location"><%= icon(:pin) %> <%= shift.localized(:location) %> <span aria-hidden="true">·</span> <%= shift_time(shift) %></span>
+  </div>
+  <div class="shift-capacity">
+    <span class="tag <%= shift.category %>"><%= t("categories.#{shift.category}") %></span>
+    <% if registration %>
+      <strong class="<%= registration.status %>"><%= t(registration.status) %></strong>
+    <% elsif confirmed == shift.capacity %>
+      <small><%= t("full") %></small>
+    <% else %>
+      <small><%= t("spots", count: shift.capacity - confirmed) %></small>
+    <% end %>
+  </div>
+  <%= link_to shift_path(shift), class: "row-arrow", tabindex: -1, aria: { hidden: true } do %><%= icon(:arrow) %><% end %>
+</li>

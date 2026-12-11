@@ -1,0 +1,33 @@
+<% content_for :title, t("new_shift") %>
+<%= link_to board_path, class: "back" do %><%= icon(:back) %><%= t("board_link") %><% end %>
+<header class="page-heading"><div><h1><%= t("new_shift") %></h1><p><%= t("form_intro") %></p></div></header>
+<section class="card detail-card form-card">
+  <% if @shift.errors.any? %><p class="message error" role="alert"><%= t("format_error") %></p><% end %>
+  <%= form_with model: @shift, url: shifts_path, class: "fields", html: { aria: { label: t("new_shift") } } do |form| %>
+    <% %i[title title_tr location location_tr description description_tr category capacity starts_at ends_at].each do |field| %>
+      <% optional = field.to_s.end_with?("_tr") %>
+      <% problems = @shift.errors[field] %>
+      <% error_id = "error_#{field}" if problems.any? %>
+      <% options = { required: !optional, aria: { invalid: problems.any? ? true : nil, describedby: problems.any? ? error_id : nil } } %>
+      <div class="field <%= "span-two" if field.to_s.start_with?("description") %>">
+        <%= form.label field do %>
+          <%= Shift.human_attribute_name(field) %><% if optional %> <small>(<%= t("optional") %>)</small><% end %>
+        <% end %>
+        <% if field.in?(%i[description description_tr]) %>
+          <%= form.text_area field, options.merge(rows: 4, maxlength: 1800) %>
+        <% elsif field == :category %>
+          <%= form.select field, Shift::CATEGORIES.map { |category| [t("categories.#{category}"), category] }, { include_blank: true }, options %>
+        <% elsif field.in?(%i[starts_at ends_at]) %>
+          <%= form.datetime_local_field field, options %>
+        <% elsif field == :capacity %>
+          <%= form.number_field field, options.merge(min: 1, max: 100, step: 1) %>
+        <% else %>
+          <%= form.text_field field, options.merge(maxlength: field.to_s.start_with?("location") ? 120 : 100) %>
+        <% end %>
+        <% if problems.any? %><small class="field-error" id="<%= error_id %>"><%= problems.join(". ") %></small><% end %>
+      </div>
+    <% end %>
+    <p class="muted span-two"><%= t("timezone") %></p>
+    <div class="span-two"><%= form.submit t("publish"), class: "button primary" %></div>
+  <% end %>
+</section>
